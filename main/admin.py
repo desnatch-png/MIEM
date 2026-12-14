@@ -31,4 +31,8 @@ class EdgeAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Floor)
+<<<<<<< Updated upstream
 admin.site.register(Participant)
+=======
+admin.site.register(Participant)
+>>>>>>> Stashed changes
