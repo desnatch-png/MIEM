@@ -1,5 +1,6 @@
 from math import hypot
 from django.db import models
+from django.core.validators import MinValueValidator
 from django.core.exceptions import ValidationError
 
 # объект корпуса
@@ -14,6 +15,8 @@ class Floor(models.Model):
     width = models.PositiveIntegerField(default=1280)                   # ширина
     height = models.PositiveIntegerField(default=850)                   # высота
     scale = models.FloatField(default=1)                                # коэффициент масштаба
+
+    traced = models.BooleanField(default=False)
 
     # класс Meta описывает порядок и ограничения базы данных
     class Meta:
@@ -103,12 +106,15 @@ class Edge(models.Model):
     start = models.ForeignKey(Node, on_delete=models.CASCADE, related_name="outgoing")
     end = models.ForeignKey(Node, on_delete=models.CASCADE, related_name="incoming")
     kind = models.CharField(max_length=8, choices=EdgeKind.choices)
+    cost = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0.000001)])
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["start", "end", "kind"], name="unique_edge")]
 
     @property
     def weight(self):
+        if self.cost is not None:
+            return self.cost
         return hypot(self.start.x - self.end.x, self.start.y - self.end.y) * self.start.floor.scale
 
     def clean(self):
@@ -132,3 +138,12 @@ class Edge(models.Model):
             raise ValidationError("Вертикальный переход соединяет этажи одного корпуса.")
 
 
+class Participant(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "name"]
+
+    def __str__(self):
+        return self.name
