@@ -9,25 +9,20 @@ class Building(models.TextChoices):
     ADMIN = 'admin', 'Административный корпус'
 
 class Floor(models.Model):
-    building = models.CharField(max_length=30, choices=Building.choices)   # название корпуса
-    number = models.SmallIntegerField()                                 # номер этажа
-    image = models.CharField(max_length=120, blank=True)                # ссылка на svg-изображение
-    width = models.PositiveIntegerField(default=1280)                   # ширина
-    height = models.PositiveIntegerField(default=850)                   # высота
-    scale = models.FloatField(default=1)                                # коэффициент масштаба
-
-    traced = models.BooleanField(default=False)
-
-    # класс Meta описывает порядок и ограничения базы данных
+    building = models.CharField(max_length=30, choices=Building.choices)
+    number = models.SmallIntegerField()
+    image = models.CharField(max_length=120, blank=True)
+    width = models.PositiveIntegerField(default=1280)
+    height = models.PositiveIntegerField(default=850)
+    scale = models.FloatField(default=1)
+    
     class Meta:
         ordering = ['building', 'number']
         constraints = [models.UniqueConstraint(fields=["building", "number"], name="unique_floor")]
 
-    # представление объекта этажа в виде строки "корпус, этаж N"
     def __str__(self):
         return f"{self.get_building_display()}, этаж {self.number}"
 
-# тип точки на карте: коридор, дверь, лестница, лифты, переход между корпусами
 class NodeKind(models.TextChoices):
     CORRIDOR = "corridor", "Коридор"
     DOOR = "door", "Дверь аудитории"
@@ -35,7 +30,6 @@ class NodeKind(models.TextChoices):
     ELEVATOR = "elevator", "Лифт"
     PASSAGE = "passage", "Переход между корпусами"
 
-# описывает объект точку/вершину графа
 class Node(models.Model):
     floor = models.ForeignKey(Floor, on_delete=models.CASCADE)
     code = models.SlugField(max_length=64)
@@ -53,28 +47,20 @@ class Node(models.Model):
     def __str__(self):
         return f"{self.floor}, {self.code}"
 
-# объект аудитории
 class Room(models.Model):
     building = models.CharField(max_length=24, choices=Building.choices)
     number = models.CharField(max_length=24)
     name = models.CharField(max_length=120, blank=True)
 
-    # описывает уникальную пару: корпус + номер аудитории
     class Meta:
         constraints = [models.UniqueConstraint(fields=["building", "number"], name="unique_room_in_building")]
 
     def __str__(self):
         return f"{self.number}, {self.get_building_display()}"
 
-# Объект входа в аудиторию
 class Entrance(models.Model):
-    # аудитория
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="entrances")
-
-    # точка двери, означает, что одна точка может быть привязана максимум к одному входу.
     node = models.OneToOneField(Node, on_delete=models.CASCADE)
-
-    # подпись (вход сверху/вход снизу)
     label = models.CharField(max_length=40, blank=True) 
 
     @property
@@ -94,14 +80,14 @@ class Entrance(models.Model):
     def __str__(self):
         return self.display_label
 
-# вид перехода
+
 class EdgeKind(models.TextChoices):
     WALK = "walk", "Коридор"
     STAIRS = "stairs", "Лестница"
     ELEVATOR = "elevator", "Лифт"
     PASSAGE = "passage", "Переход между корпусами"
 
-# переход
+
 class Edge(models.Model):
     start = models.ForeignKey(Node, on_delete=models.CASCADE, related_name="outgoing")
     end = models.ForeignKey(Node, on_delete=models.CASCADE, related_name="incoming")
