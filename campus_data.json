@@ -7049,7 +7049,7 @@
   "pk": 21,
   "fields": {
     "building": "study",
-    "number": "112А",
+    "number": "112Рђ",
     "name": ""
   }
 },
@@ -7832,7 +7832,7 @@
   "pk": 108,
   "fields": {
     "building": "admin",
-    "number": "227т",
+    "number": "227С‚",
     "name": ""
   }
 },
@@ -7841,7 +7841,7 @@
   "pk": 109,
   "fields": {
     "building": "admin",
-    "number": "229т",
+    "number": "229С‚",
     "name": ""
   }
 },
@@ -7859,7 +7859,7 @@
   "pk": 111,
   "fields": {
     "building": "admin",
-    "number": "230т",
+    "number": "230С‚",
     "name": ""
   }
 },
@@ -7931,7 +7931,7 @@
   "pk": 119,
   "fields": {
     "building": "admin",
-    "number": "331т",
+    "number": "331С‚",
     "name": ""
   }
 },
@@ -7949,7 +7949,7 @@
   "pk": 121,
   "fields": {
     "building": "admin",
-    "number": "332т",
+    "number": "332С‚",
     "name": ""
   }
 },
@@ -8039,7 +8039,7 @@
   "pk": 131,
   "fields": {
     "building": "admin",
-    "number": "430т",
+    "number": "430С‚",
     "name": ""
   }
 },
@@ -8057,7 +8057,7 @@
   "pk": 133,
   "fields": {
     "building": "admin",
-    "number": "431т",
+    "number": "431С‚",
     "name": ""
   }
 },
@@ -8084,7 +8084,7 @@
   "pk": 136,
   "fields": {
     "building": "admin",
-    "number": "434т",
+    "number": "434С‚",
     "name": ""
   }
 },
@@ -8120,7 +8120,7 @@
   "pk": 140,
   "fields": {
     "building": "admin",
-    "number": "516т",
+    "number": "516С‚",
     "name": ""
   }
 },
@@ -8138,7 +8138,7 @@
   "pk": 142,
   "fields": {
     "building": "admin",
-    "number": "517т",
+    "number": "517С‚",
     "name": ""
   }
 },
@@ -8192,7 +8192,7 @@
   "pk": 148,
   "fields": {
     "building": "admin",
-    "number": "609т",
+    "number": "609С‚",
     "name": ""
   }
 },
@@ -8210,7 +8210,7 @@
   "pk": 150,
   "fields": {
     "building": "admin",
-    "number": "610т",
+    "number": "610С‚",
     "name": ""
   }
 },
@@ -8291,7 +8291,7 @@
   "pk": 159,
   "fields": {
     "building": "admin",
-    "number": "709т",
+    "number": "709С‚",
     "name": ""
   }
 },
@@ -8309,7 +8309,7 @@
   "pk": 161,
   "fields": {
     "building": "admin",
-    "number": "710т",
+    "number": "710С‚",
     "name": ""
   }
 },
@@ -8372,7 +8372,7 @@
   "pk": 168,
   "fields": {
     "building": "admin",
-    "number": "804т",
+    "number": "804С‚",
     "name": ""
   }
 },
@@ -8390,7 +8390,7 @@
   "pk": 170,
   "fields": {
     "building": "admin",
-    "number": "805т",
+    "number": "805С‚",
     "name": ""
   }
 },
@@ -8453,7 +8453,7 @@
   "pk": 177,
   "fields": {
     "building": "admin",
-    "number": "913т",
+    "number": "913С‚",
     "name": ""
   }
 },
@@ -8471,7 +8471,7 @@
   "pk": 179,
   "fields": {
     "building": "admin",
-    "number": "906т",
+    "number": "906С‚",
     "name": ""
   }
 },
@@ -8489,7 +8489,7 @@
   "pk": 181,
   "fields": {
     "building": "admin",
-    "number": "907т",
+    "number": "907С‚",
     "name": ""
   }
 },
@@ -9219,7 +9219,7 @@
   "fields": {
     "room": 78,
     "node": 133,
-    "label": "вход снизу"
+    "label": "РІС…РѕРґ СЃРЅРёР·Сѓ"
   }
 },
 {
@@ -9228,7 +9228,7 @@
   "fields": {
     "room": 78,
     "node": 292,
-    "label": "вход сверху"
+    "label": "РІС…РѕРґ СЃРІРµСЂС…Сѓ"
   }
 },
 {
@@ -9246,7 +9246,7 @@
   "fields": {
     "room": 80,
     "node": 141,
-    "label": "вход снизу"
+    "label": "РІС…РѕРґ СЃРЅРёР·Сѓ"
   }
 },
 {
@@ -9255,7 +9255,7 @@
   "fields": {
     "room": 80,
     "node": 295,
-    "label": "вход сверху"
+    "label": "РІС…РѕРґ СЃРІРµСЂС…Сѓ"
   }
 },
 {
@@ -9273,7 +9273,7 @@
   "fields": {
     "room": 82,
     "node": 149,
-    "label": "вход снизу"
+    "label": "РІС…РѕРґ СЃРЅРёР·Сѓ"
   }
 },
 {
@@ -9282,7 +9282,7 @@
   "fields": {
     "room": 82,
     "node": 299,
-    "label": "вход сверху"
+    "label": "РІС…РѕРґ СЃРІРµСЂС…Сѓ"
   }
 },
 {
@@ -9309,7 +9309,7 @@
   "fields": {
     "room": 85,
     "node": 162,
-    "label": "вход снизу"
+    "label": "РІС…РѕРґ СЃРЅРёР·Сѓ"
   }
 },
 {
@@ -9318,7 +9318,7 @@
   "fields": {
     "room": 85,
     "node": 307,
-    "label": "вход сверху"
+    "label": "РІС…РѕРґ СЃРІРµСЂС…Сѓ"
   }
 },
 {
@@ -9354,7 +9354,7 @@
   "fields": {
     "room": 89,
     "node": 280,
-    "label": "вход снизу"
+    "label": "РІС…РѕРґ СЃРЅРёР·Сѓ"
   }
 },
 {
@@ -9363,7 +9363,7 @@
   "fields": {
     "room": 89,
     "node": 341,
-    "label": "вход сверху"
+    "label": "РІС…РѕРґ СЃРІРµСЂС…Сѓ"
   }
 },
 {
@@ -9381,7 +9381,7 @@
   "fields": {
     "room": 91,
     "node": 288,
-    "label": "вход снизу"
+    "label": "РІС…РѕРґ СЃРЅРёР·Сѓ"
   }
 },
 {
@@ -9390,7 +9390,7 @@
   "fields": {
     "room": 91,
     "node": 345,
-    "label": "вход сверху"
+    "label": "РІС…РѕРґ СЃРІРµСЂС…Сѓ"
   }
 },
 {
@@ -16674,7 +16674,7 @@
   "model": "main.participant",
   "pk": 1,
   "fields": {
-    "name": "Александр",
+    "name": "РђР»РµРєСЃР°РЅРґСЂ",
     "position": 0
   }
 },
@@ -16682,7 +16682,7 @@
   "model": "main.participant",
   "pk": 2,
   "fields": {
-    "name": "Иван",
+    "name": "РРІР°РЅ",
     "position": 1
   }
 },
@@ -16690,7 +16690,7 @@
   "model": "main.participant",
   "pk": 3,
   "fields": {
-    "name": "Арсений",
+    "name": "РђСЂСЃРµРЅРёР№",
     "position": 2
   }
 },
@@ -16698,7 +16698,7 @@
   "model": "main.participant",
   "pk": 4,
   "fields": {
-    "name": "Вильяр",
+    "name": "Р’РёР»СЊСЏСЂ",
     "position": 3
   }
 },
@@ -16706,7 +16706,7 @@
   "model": "main.participant",
   "pk": 5,
   "fields": {
-    "name": "Рожан",
+    "name": "Р РѕР¶Р°РЅ",
     "position": 4
   }
 }
