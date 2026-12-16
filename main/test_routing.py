@@ -3,11 +3,12 @@ from types import SimpleNamespace
 
 from .models import (
     Building, Floor,
-    Node, NodeKind, 
+    Node, NodeKind,
     Edge, EdgeKind,
     Room, Entrance,
 )
 from .routing import (
+    RouteError,
     is_edge_allowed,
     build_graph,
     get_room_nodes,
@@ -15,7 +16,6 @@ from .routing import (
     reconstruct_path,
     calculate_route_cost,
     find_route,
-    RouteError,
 )
 
 class EdgeAllowedTests(TestCase):
@@ -142,6 +142,18 @@ class BuildGraphTests(TestCase):
         self.assertIn(self.node_a.id, graph)
         self.assertNotIn(self.node_c.id, graph)
 
+    def test_negative_weight_raises_error(self):
+        """Отрицательный вес """
+        Edge.objects.create(
+            start=self.node_a,
+            end=self.node_c,
+            kind=EdgeKind.WALK,
+            cost=-5,
+        )
+
+        with self.assertRaises(RouteError):
+            build_graph("any")
+            
     def test_invalid_mode_raises_error(self):
         """Неизвестный режим вызывает RouteError."""
         with self.assertRaises(RouteError):
@@ -297,6 +309,14 @@ class DijkstraTests(TestCase):
         result = dijkstra(graph, [1], [3])
 
         self.assertIsNone(result)
+    
+    def test_empty_start_nodes(self):
+        """Пустой список стартовых вершин"""
+        self.assertIsNone(dijkstra({}, [], [1]))
+
+    def test_empty_end_nodes(self):
+        """Пустой список конечных вершин"""
+        self.assertIsNone(dijkstra({}, [1], []))
 
 
 class RouteReconstructionTests(TestCase):
@@ -524,7 +544,7 @@ class FindRouteTests(TestCase):
             corridor2, end.node, EdgeKind.WALK, 1
         )
 
-        # Лестничный маршрут.
+        # Лестничный маршрут. 7
         self.create_edge(
             corridor1, stairs1, EdgeKind.WALK, 1
         )
@@ -535,7 +555,7 @@ class FindRouteTests(TestCase):
             stairs2, corridor2, EdgeKind.WALK, 1
         )
 
-        # Маршрут на лифте.
+        # Маршрут на лифте. 6
         self.create_edge(
             corridor1, elevator1, EdgeKind.WALK, 1
         )
@@ -559,6 +579,11 @@ class FindRouteTests(TestCase):
         self.assertIsNotNone(any_result)
         self.assertIsNotNone(stairs_result)
         self.assertIsNotNone(elevator_result)
+        
+        # any должен выбрать лифт (6 < 7).
+        self.assertEqual(any_result["cost"], 6.0)
+        self.assertEqual(stairs_result["cost"], 7.0)
+        self.assertEqual(elevator_result["cost"], 6.0)
 
         stairs_kinds = [
             edge.kind for edge in stairs_result["edges"]
@@ -633,6 +658,27 @@ class FindRouteTests(TestCase):
         ]
 
         self.assertIn(EdgeKind.PASSAGE, edge_kinds)
+        
+    def test_no_entrances_raises_error(self):
+        """Аудитория без входов"""
+        # У start_room нет ни одного Entrance.
+        self.create_entrance(
+            self.end_room, self.study_floor_1, "end"
+        )
 
+        with self.assertRaises(RouteError):
+            find_route(self.start_room, self.end_room)
 
+    def test_no_path_returns_none(self):
+        """Нет пути между входами"""
+        self.create_entrance(
+            self.start_room, self.study_floor_1, "start"
+        )
+        self.create_entrance(
+            self.end_room, self.study_floor_1, "end"
+        )
+        # Рёбер нет — граф пуст.
 
+        self.assertIsNone(
+            find_route(self.start_room, self.end_room)
+        )

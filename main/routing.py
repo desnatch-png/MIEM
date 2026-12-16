@@ -2,7 +2,7 @@
 Поиск маршрутов по графу здания.
 
 Модуль использует модели из main.models:
-    Room, Entrance, Node, Edge, EdgeKind, Floor.
+    Room, Entrance, Node, Edge, EdgeKind.
 
 Режимы маршрутизации:
     "any"      — все виды связей;
@@ -23,78 +23,21 @@ from heapq import heappop, heappush
 from itertools import count
 from math import isfinite
 
+
 from .models import (
     Edge,
     EdgeKind,
     Entrance,
-    Floor,
     Node,
     Room,
 )
+
 
 MODES = {"any", "stairs", "elevator", "lift"}
 
 class RouteError(Exception):
     """Ошибка выбора или построения маршрута."""
 
-class Step:
-    """
-    Участок маршрута, который рисуется на одной карте одного этажа.
-
-    :ivar nodes: Вершины участка в порядке движения.
-    :ivar floor: Этаж, к плану которого относятся координаты.
-    :ivar exit_kind: Тип перехода к следующему участку.
-    :ivar next_floor: Этаж следующего участка.
-    :ivar line: Координаты для SVG polyline.
-    """
-
-    def __init__(self, nodes):
-        """
-        Создаёт участок маршрута.
-
-        :param nodes: Вершины участка в порядке движения.
-        :type nodes: list[Node]
-        :raises ValueError: Если список вершин пуст.
-        """
-        self.nodes = list(nodes)
-
-        if not self.nodes:
-            raise ValueError(
-                "Участок маршрута должен содержать хотя бы одну вершину."
-            )
-
-        self.floor = self.nodes[0].floor
-        self.exit_kind = ""
-        self.next_floor = None
-
-    @property
-    def line(self):
-        """
-        Возвращает координаты точек в формате SVG points.
-
-        :return: Строка координат вида ``10,20 30,40``.
-        :rtype: str
-        """
-        return " ".join(
-            f"{_format_number(node.x)},{_format_number(node.y)}"
-            for node in self.nodes
-        )
-
-def _format_number(value):
-    """
-    Преобразует число в строку без лишнего нуля после запятой.
-
-    :param value: Числовое значение координаты.
-    :type value: float
-    :return: Строковое представление числа.
-    :rtype: str
-    """
-    value = float(value)
-
-    if value.is_integer():
-        return str(int(value))
-
-    return str(value)
 
 def _normalise_mode(mode):
     """
@@ -116,7 +59,7 @@ def _normalise_mode(mode):
         return "elevator"
 
     return mode
-    
+
 
 def is_edge_allowed(edge, mode):
     """
@@ -143,7 +86,7 @@ def is_edge_allowed(edge, mode):
         return edge.kind != EdgeKind.STAIRS
 
     return False
-    
+
 
 def build_graph(mode="any"):
     """
@@ -187,7 +130,7 @@ def build_graph(mode="any"):
         )
 
     return graph
-    
+
 
 def get_room_nodes(room):
     """
@@ -203,7 +146,7 @@ def get_room_nodes(room):
     ).order_by("pk")
 
     return [entrance.node for entrance in entrances]
-    
+
 
 def reconstruct_path(previous, end):
     """
@@ -228,7 +171,7 @@ def reconstruct_path(previous, end):
     edges.reverse()
 
     return node_ids, edges
-    
+
 
 def dijkstra(graph, start_nodes, end_nodes):
     """
@@ -298,7 +241,7 @@ def dijkstra(graph, start_nodes, end_nodes):
                 )
 
     return None
-    
+
 
 def calculate_route_cost(edges):
     """
@@ -339,7 +282,7 @@ def _get_endpoint_nodes(endpoint):
 
     if isinstance(endpoint, Node):
         return [endpoint], []
-        
+
     if isinstance(endpoint, int):
         node = Node.objects.select_related("floor").get(pk=endpoint)
         return [node], []
@@ -347,7 +290,7 @@ def _get_endpoint_nodes(endpoint):
         "Ожидается Room, Entrance, Node или ID вершины. "
         "Измените входные данные."
     )
-    
+
 
 def find_route(start_room, end_room, mode="any"):
     """
