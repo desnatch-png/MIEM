@@ -91,13 +91,13 @@ def draw_floor(n_seq: list[Node]):
 
 def draw_all_floors(seq: list[Edge]):
 	'''
-	Returns all floor plans of the route with corresponding paths
+	Returns all floor plans of the route with corresponding paths, and height of the map
 
 	:param seq: Sequence of edges
 	:type seq: list[Edge]
 
-	:returns: Tree of floors and paths
-	:rtype: xml.etree.ElementTree.Element
+	:returns: Tree of floors and paths, plus height of the map
+	:rtype: tuple(xml.etree.ElementTree.Element. int)
 
 	:raises ValueError: If edges are not consecutive
 	'''
@@ -143,10 +143,10 @@ def draw_all_floors(seq: list[Edge]):
 				cur_floor_plan.attrib["transform"] = f"translate({0} {offset_y})"
 				offset_y += add_y
 
-			floors_root.append(cur_floor_plan)
+				floors_root.append(cur_floor_plan)
 			c_seq_nodes = []
 
-	return floors_root
+	return (floors_root, offset_y)
 
 
 def map_as_str(seq: list[Edge]):
@@ -160,9 +160,11 @@ def map_as_str(seq: list[Edge]):
 	:rtype: str
 	'''
 
-	plan = draw_all_floors(seq)
+	plan, plan_height = draw_all_floors(seq)
+	plan_height += 100
+
 	plan.attrib["width"] = "2000"
-	plan.attrib["height"] = "20000"
-	plan.attrib["viewBox"] = "2000 20000"
+	plan.attrib["height"] = str(plan_height)
+	plan.attrib["viewBox"] = f"2000 {plan_height}"
 	plan.attrib["transform"] = "translate(-70 0)"
 	return ET.tostring(plan, encoding='utf8').decode('utf8')
