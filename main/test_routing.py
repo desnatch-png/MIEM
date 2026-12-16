@@ -10,6 +10,7 @@ from .routing import (
     is_edge_allowed,
     build_graph,
     get_room_nodes,
+    dijkstra,
     RouteError,
 )
 
@@ -209,4 +210,87 @@ class GetRoomNodesTests(TestCase):
         result = get_room_nodes(self.room.pk)
 
         self.assertEqual(result, [node])
+        
+       
+class DijkstraTests(TestCase):
+    """Тесты алгоритма поиска кратчайшего пути."""
+
+    def test_simple_graph(self):
+        """Алгоритм находит путь в простом графе."""
+        edge_ab = object()
+        edge_bc = object()
+
+        graph = {
+            1: [(2, 3.0, edge_ab)],
+            2: [(1, 3.0, edge_ab), (3, 4.0, edge_bc)],
+            3: [(2, 4.0, edge_bc)],
+        }
+
+        result = dijkstra(graph, [1], [3])
+
+        self.assertIsNotNone(result)
+        self.assertEqual(result["node_ids"], [1, 2, 3])
+        self.assertEqual(result["edges"], [edge_ab, edge_bc])
+        self.assertEqual(result["cost"], 7.0)
+
+    def test_shortest_path_is_selected(self):
+        """Алгоритм выбирает более короткий путь."""
+        edge_ab = object()
+        edge_ac = object()
+        edge_cb = object()
+        edge_bd = object()
+        edge_cd = object()
+
+        graph = {
+            1: [(2, 10.0, edge_ab), (3, 2.0, edge_ac)],
+            2: [(1, 10.0, edge_ab), (3, 2.0, edge_cb),
+                (4, 1.0, edge_bd)],
+            3: [(1, 2.0, edge_ac), (2, 2.0, edge_cb),
+                (4, 10.0, edge_cd)],
+            4: [(2, 1.0, edge_bd), (3, 10.0, edge_cd)],
+        }
+
+        result = dijkstra(graph, [1], [4])
+
+        self.assertEqual(result["node_ids"], [1, 3, 2, 4])
+        self.assertEqual(result["cost"], 5.0)
+
+    def test_multiple_start_and_end_nodes(self):
+        """Алгоритм учитывает несколько начальных и конечных вершин."""
+        edge_13 = object()
+        edge_23 = object()
+        edge_34 = object()
+        edge_35 = object()
+
+        graph = {
+            1: [(3, 5.0, edge_13)],
+            2: [(3, 1.0, edge_23)],
+            3: [
+                (1, 5.0, edge_13),
+                (2, 1.0, edge_23),
+                (4, 2.0, edge_34),
+                (5, 8.0, edge_35),
+            ],
+            4: [(3, 2.0, edge_34)],
+            5: [(3, 8.0, edge_35)],
+        }
+
+        result = dijkstra(graph, [1, 2], [4, 5])
+
+        self.assertEqual(result["node_ids"], [2, 3, 4])
+        self.assertEqual(result["cost"], 3.0)
+
+    def test_no_path_exists(self):
+        """Если между вершинами нет пути, возвращается None."""
+        edge_ab = object()
+
+        graph = {
+            1: [(2, 5.0, edge_ab)],
+            2: [(1, 5.0, edge_ab)],
+            3: [],
+        }
+
+        result = dijkstra(graph, [1], [3])
+
+        self.assertIsNone(result)
 

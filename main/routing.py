@@ -203,3 +203,98 @@ def get_room_nodes(room):
     ).order_by("pk")
 
     return [entrance.node for entrance in entrances]
+    
+
+def reconstruct_path(previous, end):
+    """
+    Восстанавливает путь от начальной вершины до конечной.
+
+    :param previous: Словарь предыдущих вершин и рёбер.
+    :param end: ID конечной вершины.
+    :return: Список ID вершин и список рёбер.
+    :rtype: tuple
+    """
+    node_ids = [end]
+    edges = []
+    current = end
+
+    while current in previous:
+        previous_node, edge = previous[current]
+        edges.append(edge)
+        node_ids.append(previous_node)
+        current = previous_node
+
+    node_ids.reverse()
+    edges.reverse()
+
+    return node_ids, edges
+    
+
+def dijkstra(graph, start_nodes, end_nodes):
+    """
+    Находит кратчайший путь между множествами стартовых
+    и конечных вершин.
+
+    start_nodes и end_nodes — итерируемые объекты с ID вершин.
+    Это позволяет учитывать несколько входов в аудиторию.
+
+    Возвращает словарь:
+        {
+            "node_ids": [...],
+            "edges": [...],
+            "cost": число
+        }
+
+    Если пути нет, возвращает None.
+
+    :param graph: Список смежности графа.
+    :param start_nodes: ID начальных вершин.
+    :param end_nodes: ID конечных вершин.
+    :return: Информация о кратчайшем пути или None.
+    :rtype: dict or None
+    """
+    starts = set(start_nodes)
+    ends = set(end_nodes)
+
+    if not starts or not ends:
+        return None
+
+    distances = {}
+    previous = {}
+    queue = []
+    order = count()
+
+    for start in sorted(starts):
+        distances[start] = 0.0
+        heappush(queue, (0.0, next(order), start))
+
+    while queue:
+        distance, _, current = heappop(queue)
+
+        # Пропускаем устаревшую запись в очереди.
+        if distance != distances.get(current):
+            continue
+
+        # Проверяем, достигнута ли конечная вершина.
+        if current in ends:
+            node_ids, edges = reconstruct_path(previous, current)
+
+            return {
+                "node_ids": node_ids,
+                "edges": edges,
+                "cost": distance,
+            }
+
+        for neighbour, weight, edge in graph.get(current, []):
+            candidate = distance + weight
+
+            if candidate < distances.get(neighbour, float("inf")):
+                distances[neighbour] = candidate
+                previous[neighbour] = (current, edge)
+
+                heappush(
+                    queue,
+                    (candidate, next(order), neighbour)
+                )
+
+    return None
