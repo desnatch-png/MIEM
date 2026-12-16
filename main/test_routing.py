@@ -14,6 +14,7 @@ from .routing import (
     dijkstra,
     reconstruct_path,
     calculate_route_cost,
+    find_route,
     RouteError,
 )
 
@@ -338,3 +339,300 @@ class RouteReconstructionTests(TestCase):
         result = calculate_route_cost(edges)
 
         self.assertEqual(result, 18.0)
+        
+
+class FindRouteTests(TestCase):
+    """Тесты поиска маршрутов между аудиториями."""
+
+    def setUp(self):
+        self.study_floor_1 = Floor.objects.create(
+            building=Building.STUDY,
+            number=1,
+            scale=1,
+            width=100,
+            height=100,
+        )
+
+        self.study_floor_2 = Floor.objects.create(
+            building=Building.STUDY,
+            number=2,
+            scale=1,
+            width=100,
+            height=100,
+        )
+
+        self.admin_floor_1 = Floor.objects.create(
+            building=Building.ADMIN,
+            number=1,
+            scale=1,
+            width=100,
+            height=100,
+        )
+
+        self.start_room = Room.objects.create(
+            building=Building.STUDY,
+            number="101",
+            name="Начальная аудитория",
+        )
+
+        self.end_room = Room.objects.create(
+            building=Building.STUDY,
+            number="201",
+            name="Конечная аудитория",
+        )
+
+    def create_node(self, floor, code, kind=NodeKind.CORRIDOR):
+        """Создаёт вершину графа."""
+        return Node.objects.create(
+            floor=floor,
+            code=code,
+            kind=kind,
+            x=10,
+            y=10,
+        )
+
+    def create_entrance(self, room, floor, code):
+        """Создаёт вход в аудиторию."""
+        node = self.create_node(
+            floor,
+            code,
+            NodeKind.DOOR,
+        )
+
+        entrance = Entrance.objects.create(
+            room=room,
+            node=node,
+            label=code,
+        )
+
+        return entrance
+
+    def create_edge(self, start, end, kind, cost):
+        """Создаёт ребро графа."""
+        return Edge.objects.create(
+            start=start,
+            end=end,
+            kind=kind,
+            cost=cost,
+        )
+
+    def test_find_route_between_rooms(self):
+        """Находит маршрут между двумя аудиториями."""
+        start = self.create_entrance(
+            self.start_room, self.study_floor_1, "start"
+        )
+        end = self.create_entrance(
+            self.end_room, self.study_floor_1, "end"
+        )
+
+        corridor = self.create_node(
+            self.study_floor_1, "corridor"
+        )
+
+        self.create_edge(
+            start.node, corridor, EdgeKind.WALK, 5
+        )
+        self.create_edge(
+            corridor, end.node, EdgeKind.WALK, 7
+        )
+
+        result = find_route(self.start_room, self.end_room)
+
+        self.assertIsNotNone(result)
+        self.assertEqual(
+            [node.pk for node in result["nodes"]],
+            [start.node.pk, corridor.pk, end.node.pk],
+        )
+        self.assertEqual(result["cost"], 12.0)
+        self.assertEqual(result["start_entrance"], start)
+        self.assertEqual(result["end_entrance"], end)
+
+    def test_find_route_selects_best_entrances(self):
+        """Выбирает наиболее выгодную комбинацию входов."""
+        start1 = self.create_entrance(
+            self.start_room, self.study_floor_1, "start1"
+        )
+        start2 = self.create_entrance(
+            self.start_room, self.study_floor_1, "start2"
+        )
+
+        end1 = self.create_entrance(
+            self.end_room, self.study_floor_1, "end1"
+        )
+        end2 = self.create_entrance(
+            self.end_room, self.study_floor_1, "end2"
+        )
+
+        corridor = self.create_node(
+            self.study_floor_1, "best_corridor"
+        )
+
+        # Первый вход соединён с коридором дорогим путём.
+        self.create_edge(
+            start1.node, end1.node, EdgeKind.WALK, 20
+        )
+
+        # Второй вход имеет более короткий путь.
+        self.create_edge(
+            start2.node, corridor, EdgeKind.WALK, 2
+        )
+        self.create_edge(
+            corridor, end2.node, EdgeKind.WALK, 3
+        )
+
+        result = find_route(self.start_room, self.end_room)
+
+        self.assertEqual(result["start_entrance"], start2)
+        self.assertEqual(result["end_entrance"], end2)
+        self.assertEqual(result["cost"], 5.0)
+
+    def test_three_routing_modes(self):
+        """Проверяет режимы any, stairs и elevator."""
+        start = self.create_entrance(
+            self.start_room, self.study_floor_1, "start"
+        )
+        end = self.create_entrance(
+            self.end_room, self.study_floor_2, "end"
+        )
+
+        corridor1 = self.create_node(
+            self.study_floor_1, "corridor1"
+        )
+        corridor2 = self.create_node(
+            self.study_floor_2, "corridor2"
+        )
+
+        stairs1 = self.create_node(
+            self.study_floor_1, "stairs1", NodeKind.STAIRS
+        )
+        stairs2 = self.create_node(
+            self.study_floor_2, "stairs2", NodeKind.STAIRS
+        )
+
+        elevator1 = self.create_node(
+            self.study_floor_1, "elevator1", NodeKind.ELEVATOR
+        )
+        elevator2 = self.create_node(
+            self.study_floor_2, "elevator2", NodeKind.ELEVATOR
+        )
+
+        # Общие участки коридора.
+        self.create_edge(
+            start.node, corridor1, EdgeKind.WALK, 1
+        )
+        self.create_edge(
+            corridor2, end.node, EdgeKind.WALK, 1
+        )
+
+        # Лестничный маршрут.
+        self.create_edge(
+            corridor1, stairs1, EdgeKind.WALK, 1
+        )
+        self.create_edge(
+            stairs1, stairs2, EdgeKind.STAIRS, 3
+        )
+        self.create_edge(
+            stairs2, corridor2, EdgeKind.WALK, 1
+        )
+
+        # Маршрут на лифте.
+        self.create_edge(
+            corridor1, elevator1, EdgeKind.WALK, 1
+        )
+        self.create_edge(
+            elevator1, elevator2, EdgeKind.ELEVATOR, 2
+        )
+        self.create_edge(
+            elevator2, corridor2, EdgeKind.WALK, 1
+        )
+
+        any_result = find_route(
+            self.start_room, self.end_room, "any"
+        )
+        stairs_result = find_route(
+            self.start_room, self.end_room, "stairs"
+        )
+        elevator_result = find_route(
+            self.start_room, self.end_room, "elevator"
+        )
+
+        self.assertIsNotNone(any_result)
+        self.assertIsNotNone(stairs_result)
+        self.assertIsNotNone(elevator_result)
+
+        stairs_kinds = [
+            edge.kind for edge in stairs_result["edges"]
+        ]
+        elevator_kinds = [
+            edge.kind for edge in elevator_result["edges"]
+        ]
+
+        self.assertIn(EdgeKind.STAIRS, stairs_kinds)
+        self.assertNotIn(EdgeKind.ELEVATOR, stairs_kinds)
+
+        self.assertIn(EdgeKind.ELEVATOR, elevator_kinds)
+        self.assertNotIn(EdgeKind.STAIRS, elevator_kinds)
+
+    def test_route_between_buildings(self):
+        """Находит маршрут через переход между корпусами."""
+        start = self.create_entrance(
+            self.start_room, self.study_floor_1, "start"
+        )
+
+        admin_room = Room.objects.create(
+            building=Building.ADMIN,
+            number="A101",
+            name="Административная аудитория",
+        )
+
+        end = self.create_entrance(
+            admin_room, self.admin_floor_1, "admin_end"
+        )
+
+        study_corridor = self.create_node(
+            self.study_floor_1, "study_corridor"
+        )
+
+        study_passage = self.create_node(
+            self.study_floor_1, "study_passage",
+            NodeKind.PASSAGE,
+        )
+
+        admin_passage = self.create_node(
+            self.admin_floor_1, "admin_passage",
+            NodeKind.PASSAGE,
+        )
+
+        admin_corridor = self.create_node(
+            self.admin_floor_1, "admin_corridor"
+        )
+
+        self.create_edge(
+            start.node, study_corridor, EdgeKind.WALK, 2
+        )
+        self.create_edge(
+            study_corridor, study_passage, EdgeKind.WALK, 2
+        )
+        self.create_edge(
+            study_passage, admin_passage, EdgeKind.PASSAGE, 5
+        )
+        self.create_edge(
+            admin_passage, admin_corridor, EdgeKind.WALK, 2
+        )
+        self.create_edge(
+            admin_corridor, end.node, EdgeKind.WALK, 2
+        )
+
+        result = find_route(self.start_room, admin_room)
+
+        self.assertIsNotNone(result)
+        self.assertEqual(result["cost"], 13.0)
+
+        edge_kinds = [
+            edge.kind for edge in result["edges"]
+        ]
+
+        self.assertIn(EdgeKind.PASSAGE, edge_kinds)
+
+
+

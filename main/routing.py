@@ -313,3 +313,113 @@ def calculate_route_cost(edges):
 
 
 
+def _get_endpoint_nodes(endpoint):
+    """
+    Получает вершины и входы для начала или конца маршрута.
+
+    Можно передать Room, Entrance, Node или ID вершины.
+
+    :param endpoint: Аудитория, вход, вершина или ID вершины.
+    :return: Кортеж из списка вершин и списка входов.
+    :rtype: tuple
+    """
+    if isinstance(endpoint, Room):
+        entrances = list(
+            Entrance.objects.filter(room=endpoint)
+            .select_related("node__floor")
+            .order_by("pk")
+        )
+
+        nodes = [entrance.node for entrance in entrances]
+
+        return nodes, entrances
+
+    if isinstance(endpoint, Entrance):
+        return [endpoint.node], [endpoint]
+
+    if isinstance(endpoint, Node):
+        return [endpoint], []
+        
+    if isinstance(endpoint, int):
+        node = Node.objects.select_related("floor").get(pk=endpoint)
+        return [node], []
+    raise TypeError(
+        "Ожидается Room, Entrance, Node или ID вершины. "
+        "Измените входные данные."
+    )
+    
+
+def find_route(start_room, end_room, mode="any"):
+    """
+    Находит маршрут между аудиториями или конкретными входами.
+
+    Если переданы Room, учитываются все входы обеих аудиторий.
+
+    :param start_room: Начальная аудитория, вход, вершина или ID вершины.
+    :param end_room: Конечная аудитория, вход, вершина или ID вершины.
+    :param mode: Режим маршрутизации: any, stairs или elevator.
+    :return: Словарь с вершинами, рёбрами, стоимостью и входами.
+    :rtype: dict or None
+    :raises RouteError: Если у аудитории отсутствуют входы.
+    """
+    _normalise_mode(mode)
+
+    start_nodes, start_entrances = _get_endpoint_nodes(start_room)
+    end_nodes, end_entrances = _get_endpoint_nodes(end_room)
+
+    if not start_nodes:
+        raise RouteError(
+            "У начальной аудитории не найдено ни одного входа."
+        )
+
+    if not end_nodes:
+        raise RouteError(
+            "У конечной аудитории не найдено ни одного входа."
+        )
+
+    graph = build_graph(mode)
+
+    result = dijkstra(
+        graph,
+        [node.pk for node in start_nodes],
+        [node.pk for node in end_nodes],
+    )
+
+    if result is None:
+        return None
+
+    node_lookup = Node.objects.select_related("floor").in_bulk(
+        result["node_ids"]
+    )
+
+    ordered_nodes = [
+        node_lookup[node_id]
+        for node_id in result["node_ids"]
+    ]
+
+    start_node_id = result["node_ids"][0]
+    end_node_id = result["node_ids"][-1]
+
+    start_entrance = next(
+        (
+            entry for entry in start_entrances
+            if entry.node_id == start_node_id
+        ),
+        None,
+    )
+
+    end_entrance = next(
+        (
+            entry for entry in end_entrances
+            if entry.node_id == end_node_id
+        ),
+        None,
+    )
+
+    return {
+        "nodes": ordered_nodes,
+        "edges": result["edges"],
+        "cost": calculate_route_cost(result["edges"]),
+        "start_entrance": start_entrance,
+        "end_entrance": end_entrance,
+    }
