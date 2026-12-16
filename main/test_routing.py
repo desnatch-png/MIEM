@@ -1,9 +1,15 @@
 from django.test import TestCase
 
-from .models import Building, Floor, Node, NodeKind, Edge, EdgeKind
+from .models import (
+    Building, Floor,
+    Node, NodeKind, 
+    Edge, EdgeKind,
+    Room, Entrance,
+)
 from .routing import (
     is_edge_allowed,
     build_graph,
+    get_room_nodes,
     RouteError,
 )
 
@@ -119,8 +125,10 @@ class BuildGraphTests(TestCase):
         """В режиме stairs исключаются рёбра лифтов."""
         graph = build_graph("stairs")
 
-        self.assertIn(self.node_b.id, graph[self.node_a.id])
-        self.assertIn(self.node_c.id, graph[self.node_b.id])
+        self.assertIn(self.node_b.id, 
+                [neighbour_id for neighbour_id, weight, edge in graph[self.node_a.id]])
+        self.assertIn(self.node_c.id, 
+                [neighbour_id for neighbour_id, weight, edge in graph[self.node_b.id]])
 
     def test_elevator_mode_filters_stairs(self):
         """В режиме elevator исключаются лестницы."""
@@ -135,4 +143,70 @@ class BuildGraphTests(TestCase):
             build_graph("unknown")
 
 
+class GetRoomNodesTests(TestCase):
+    """Тесты получения входов аудитории."""
+
+    def setUp(self):
+        self.floor = Floor.objects.create(
+            building=Building.STUDY,
+            number=1,
+            scale=1,
+            width=100,
+            height=100,
+        )
+
+        self.room = Room.objects.create(
+            building=Building.STUDY,
+            number="101",
+            name="Аудитория 101",
+        )
+
+    def create_entrance(self, code, x, y):
+        """Создаёт вход в тестовую аудиторию."""
+        node = Node.objects.create(
+            floor=self.floor,
+            code=code,
+            kind=NodeKind.DOOR,
+            x=x,
+            y=y,
+        )
+
+        Entrance.objects.create(
+            room=self.room,
+            node=node,
+            label=code,
+        )
+
+        return node
+
+    def test_room_with_one_entrance(self):
+        """Аудитория с одним входом возвращает одну вершину."""
+        node = self.create_entrance("door1", 10, 10)
+
+        result = get_room_nodes(self.room)
+
+        self.assertEqual(result, [node])
+
+    def test_room_with_multiple_entrances(self):
+        """Аудитория с несколькими входами возвращает все вершины."""
+        node1 = self.create_entrance("door1", 10, 10)
+        node2 = self.create_entrance("door2", 20, 20)
+
+        result = get_room_nodes(self.room)
+
+        self.assertEqual(result, [node1, node2])
+
+    def test_room_without_entrances(self):
+        """Аудитория без входов возвращает пустой список."""
+        result = get_room_nodes(self.room)
+
+        self.assertEqual(result, [])
+
+    def test_room_can_be_passed_by_id(self):
+        """Функция принимает ID аудитории вместо объекта Room."""
+        node = self.create_entrance("door1", 10, 10)
+
+        result = get_room_nodes(self.room.pk)
+
+        self.assertEqual(result, [node])
 

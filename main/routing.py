@@ -187,3 +187,19 @@ def build_graph(mode="any"):
         )
 
     return graph
+    
+
+def get_room_nodes(room):
+    """
+    Возвращает все вершины-двери, через которые можно войти в аудиторию.
+
+    room может быть объектом Room или его первичным ключом.
+    """
+    if not isinstance(room, Room):
+        room = Room.objects.get(pk=room)
+
+    entrances = Entrance.objects.filter(room=room).select_related(
+        "node__floor"
+    ).order_by("pk")
+
+    return [entrance.node for entrance in entrances]
