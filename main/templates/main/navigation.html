@@ -6,9 +6,10 @@
 {% block content %}
     <h2>Навигация по корпусу</h2>
 
-    <h3>Первый этаж</h3>
-
-    <div id="map-container">
-        Здесь будет размещена схема первого этажа корпуса.
+    <div>
+        {% autoescape off %}
+        {{map_svg}}
+        {% endautoescape %}
     </div>
+
 {% endblock %}
