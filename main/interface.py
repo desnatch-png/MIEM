@@ -25,9 +25,6 @@ def seq_to_path(n_seq: list[Node]):
 		path.extend([str(node.x), str(node.y), "L"])
 	path.pop()
 
-	print(list(nd.id for nd in n_seq))
-	print(' '.join(path))
-
 	return ' '.join(path)
 
 
@@ -137,16 +134,17 @@ def draw_all_floors(seq: list[Edge]):
 			next_node = seq_nodes[i + 1]
 		
 		if next_node == None or node.floor != next_node.floor:
-			cur_floor_plan = draw_floor(c_seq_nodes)
-			add_y = int(cur_floor_plan.attrib["viewBox"].split(' ')[3])
+			if len(c_seq_nodes) > 1 or node == seq_nodes[1] or node == seq_nodes[-1]:
+				cur_floor_plan = draw_floor(c_seq_nodes)
+				add_y = int(cur_floor_plan.attrib["viewBox"].split(' ')[3])
 
-			cur_floor_plan.tag = "g"
-			cur_floor_plan.attrib = {}
-			cur_floor_plan.attrib["transform"] = f"translate({0} {offset_y})"
-			offset_y += add_y
+				cur_floor_plan.tag = "g"
+				cur_floor_plan.attrib = {}
+				cur_floor_plan.attrib["transform"] = f"translate({0} {offset_y})"
+				offset_y += add_y
 
-			c_seq_nodes = []
 			floors_root.append(cur_floor_plan)
+			c_seq_nodes = []
 
 	return floors_root
 
