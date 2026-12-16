@@ -1,4 +1,5 @@
 from django.test import TestCase
+from types import SimpleNamespace
 
 from .models import (
     Building, Floor,
@@ -11,6 +12,8 @@ from .routing import (
     build_graph,
     get_room_nodes,
     dijkstra,
+    reconstruct_path,
+    calculate_route_cost,
     RouteError,
 )
 
@@ -294,3 +297,44 @@ class DijkstraTests(TestCase):
 
         self.assertIsNone(result)
 
+
+class RouteReconstructionTests(TestCase):
+    """Тесты восстановления пути и подсчёта его стоимости."""
+
+    def setUp(self):
+        self.edge_ab = SimpleNamespace(weight=5.0)
+        self.edge_bc = SimpleNamespace(weight=10.0)
+        self.edge_cd = SimpleNamespace(weight=3.0)
+
+        self.previous = {
+            2: (1, self.edge_ab),
+            3: (2, self.edge_bc),
+            4: (3, self.edge_cd),
+        }
+
+    def test_reconstruct_path_returns_nodes_in_order(self):
+        """Вершины возвращаются в порядке движения."""
+        nodes, edges = reconstruct_path(self.previous, 4)
+
+        self.assertEqual(nodes, [1, 2, 3, 4])
+
+    def test_reconstruct_path_returns_edges_in_order(self):
+        """Рёбра возвращаются в порядке движения."""
+        nodes, edges = reconstruct_path(self.previous, 4)
+
+        self.assertEqual(
+            edges,
+            [self.edge_ab, self.edge_bc, self.edge_cd]
+        )
+
+    def test_calculate_route_cost(self):
+        """Сумма весов рёбер рассчитывается правильно."""
+        edges = [
+            self.edge_ab,
+            self.edge_bc,
+            self.edge_cd,
+        ]
+
+        result = calculate_route_cost(edges)
+
+        self.assertEqual(result, 18.0)

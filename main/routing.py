@@ -298,3 +298,18 @@ def dijkstra(graph, start_nodes, end_nodes):
                 )
 
     return None
+    
+
+def calculate_route_cost(edges):
+    """
+    Считает суммарный вес последовательности рёбер.
+
+    :param edges: Последовательность рёбер маршрута.
+    :type edges: iterable
+    :return: Общая стоимость маршрута.
+    :rtype: float
+    """
+    return sum(float(edge.weight) for edge in edges)
+
+
+
