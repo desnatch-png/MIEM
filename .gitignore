@@ -1,4 +1,5 @@
 .env
+.venv/
 venv/
 .pylintrc
 __pycache__/
