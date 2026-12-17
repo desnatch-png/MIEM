@@ -128,28 +128,6 @@ def build_graph(mode="any"):
     return graph
 
 
-def get_room_nodes(room):
-    """
-    Возвращает все вершины-двери, через которые можно войти в аудиторию.
-    Входы упорядочены по модели Entrance.
-
-    :param room: Аудитория или ее первичный ключ.
-    :type room: Room or int
-    :return: Список вершин-дверей, связанных c входами в аудитории.
-    :rtype: list[Node]
-    :raises RouteError: Если у аудитории отсутствуют входы.
-    :raises Room.DoesNotExist: Если передан ключ несуществующей аудитории.
-    """
-    if not isinstance(room, Room):
-        room = Room.objects.get(pk=room)
-
-    entrances = Entrance.objects.filter(room=room).select_related(
-        "node__floor"
-    ).order_by("pk")
-
-    return [entrance.node for entrance in entrances]
-
-
 def reconstruct_path(previous, end):
     """
     Восстанавливает путь от начальной вершины до конечной.
@@ -177,6 +155,8 @@ def reconstruct_path(previous, end):
     return node_ids, edges
 
 
+# Алгоритм Дейкстры реализован на основе статьи Марины Демидовой:
+# https://skillbox.ru/media/code/algoritm-deykstry-chto-eto-takoe-kak-rabotaet-i-gde-ispolzuetsya/
 def dijkstra(graph, start_nodes, end_nodes):
     """
     Находит кратчайший путь между множествами стартовых и конечных вершин.
@@ -231,18 +211,7 @@ def dijkstra(graph, start_nodes, end_nodes):
                 )
 
     return None
-
-
-def calculate_route_cost(edges):
-    """
-    Считает суммарный вес последовательности рёбер.
-
-    :param edges: Последовательность рёбер маршрута.
-    :type edges: iterable[Edge]
-    :return: Сумма весов ребер.
-    :rtype: float
-    """
-    return sum(float(edge.weight) for edge in edges)
+# Конец заимствования, код адаптирован для навигации внутри МИЭМ.
 
 
 def _get_endpoint_nodes(endpoint):
@@ -291,7 +260,7 @@ def find_route(start_room, end_room, mode="any"):
     """
     Находит маршрут между аудиториями или конкретными входами.
     Если переданы Room, учитываются все входы обеих аудиторий.
-    Усли переданы Entrance, Node, ID используется конкретная точка.
+    Если переданы Entrance, Node, ID используется конкретная точка.
 
     :param start_room: Начальная аудитория, вход, вершина или ID вершины.
     :type start_room: Room, Entrance, Node or int
@@ -359,7 +328,7 @@ def find_route(start_room, end_room, mode="any"):
     return {
         "nodes": ordered_nodes,
         "edges": result["edges"],
-        "cost": calculate_route_cost(result["edges"]),
+        "cost": sum(float(edge.weight) for edge in result["edges"]),
         "start_entrance": start_entrance,
         "end_entrance": end_entrance,
     }

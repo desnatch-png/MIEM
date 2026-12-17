@@ -9,29 +9,24 @@ from .models import (
 )
 from .routing import (
     RouteError,
-    _normalise_mode,
     is_edge_allowed,
     build_graph,
-    get_room_nodes,
     _get_endpoint_nodes,
     dijkstra,
     reconstruct_path,
-    calculate_route_cost,
     find_route,
 )
- 
+
 
 class EdgeAllowedTests(TestCase):
     """Тесты проверки допустимости рёбер."""
 
     def test_any_mode_allows_all_edges(self):
-        """Режим any разрешает все виды рёбер."""
         for kind in EdgeKind:
             edge = Edge(kind=kind)
             self.assertTrue(is_edge_allowed(edge, "any"))
 
     def test_stairs_mode_blocks_elevator(self):
-        """Режим stairs разрешает лестницы и блокирует лифты."""
         self.assertTrue(
             is_edge_allowed(Edge(kind=EdgeKind.STAIRS), "stairs")
         )
@@ -40,7 +35,6 @@ class EdgeAllowedTests(TestCase):
         )
 
     def test_elevator_mode_blocks_stairs(self):
-        """Режим elevator разрешает лифты и блокирует лестницы."""
         self.assertTrue(
             is_edge_allowed(Edge(kind=EdgeKind.ELEVATOR), "elevator")
         )
@@ -49,13 +43,11 @@ class EdgeAllowedTests(TestCase):
         )
 
     def test_lift_alias_works(self):
-        """Псевдоним lift работает как elevator."""
         self.assertTrue(
             is_edge_allowed(Edge(kind=EdgeKind.ELEVATOR), "lift")
         )
 
     def test_invalid_mode_raises_error(self):
-        """Неизвестный режим вызывает RouteError."""
         with self.assertRaises(RouteError):
             is_edge_allowed(Edge(kind=EdgeKind.WALK), "unknown")
 
@@ -109,7 +101,6 @@ class BuildGraphTests(TestCase):
         )
 
     def test_graph_contains_edges_in_both_directions(self):
-        """Ребро присутствует в списках обеих вершин."""
         graph = build_graph("any")
 
         self.assertEqual(len(graph[self.node_a.id]), 1)
@@ -119,12 +110,10 @@ class BuildGraphTests(TestCase):
         self.assertEqual(graph[self.node_b.id][0][0], self.node_a.id)
 
     def test_graph_uses_correct_weights(self):
-        """В граф записываются правильные веса рёбер."""
         graph = build_graph("any")
         self.assertEqual(graph[self.node_a.id][0][1], 5.0)
 
     def test_stairs_mode_filters_elevator_edges(self):
-        """В режиме stairs рёбра лифтов исключаются из графа."""
         Edge.objects.create(
             start=self.node_a,
             end=self.node_c,
@@ -139,14 +128,12 @@ class BuildGraphTests(TestCase):
         self.assertNotIn(self.node_c.id, neighbours_a)
 
     def test_elevator_mode_filters_stairs_edges(self):
-        """В режиме elevator лестницы исключаются из графа."""
         graph = build_graph("elevator")
 
         self.assertIn(self.node_a.id, graph)
         self.assertNotIn(self.node_c.id, graph)
 
     def test_negative_weight_raises_error(self):
-        """Отрицательный вес ребра вызывает RouteError."""
         Edge.objects.create(
             start=self.node_a,
             end=self.node_c,
@@ -158,66 +145,8 @@ class BuildGraphTests(TestCase):
             build_graph("any")
 
     def test_invalid_mode_raises_error(self):
-        """Неизвестный режим вызывает RouteError."""
         with self.assertRaises(RouteError):
             build_graph("unknown")
-
-
-class GetRoomNodesTests(TestCase):
-    """Тесты получения входов аудитории."""
-
-    def setUp(self):
-        self.floor = Floor.objects.create(
-            building=Building.STUDY,
-            number=1,
-            scale=1,
-            width=100,
-            height=100,
-        )
-
-        self.room = Room.objects.create(
-            building=Building.STUDY,
-            number="101",
-            name="Аудитория 101",
-        )
-
-    def create_entrance(self, code, x, y):
-        """Создаёт вход в тестовую аудиторию."""
-        node = Node.objects.create(
-            floor=self.floor,
-            code=code,
-            kind=NodeKind.DOOR,
-            x=x,
-            y=y,
-        )
-
-        Entrance.objects.create(
-            room=self.room,
-            node=node,
-            label=code,
-        )
-
-        return node
-
-    def test_room_with_one_entrance(self):
-        """Аудитория с одним входом возвращает одну вершину."""
-        node = self.create_entrance("door1", 10, 10)
-        self.assertEqual(get_room_nodes(self.room), [node])
-
-    def test_room_with_multiple_entrances(self):
-        """Аудитория с несколькими входами возвращает все вершины."""
-        node1 = self.create_entrance("door1", 10, 10)
-        node2 = self.create_entrance("door2", 20, 20)
-        self.assertEqual(get_room_nodes(self.room), [node1, node2])
-
-    def test_room_without_entrances(self):
-        """Аудитория без входов возвращает пустой список."""
-        self.assertEqual(get_room_nodes(self.room), [])
-
-    def test_room_can_be_passed_by_id(self):
-        """Функция принимает ID аудитории вместо объекта Room."""
-        node = self.create_entrance("door1", 10, 10)
-        self.assertEqual(get_room_nodes(self.room.pk), [node])
 
     
 class GetEndpointNodesTests(TestCase):
@@ -248,36 +177,30 @@ class GetEndpointNodesTests(TestCase):
         )
 
     def test_room_returns_all_entrances(self):
-        """Room -> все связанные входы и их вершины."""
         nodes, entrances = _get_endpoint_nodes(self.room)
         self.assertEqual(nodes, [self.node])
         self.assertEqual(entrances, [self.entrance])
 
     def test_entrance_returns_single_node(self):
-        """Entrance -> одна вершина и один вход."""
         nodes, entrances = _get_endpoint_nodes(self.entrance)
         self.assertEqual(nodes, [self.node])
         self.assertEqual(entrances, [self.entrance])
 
     def test_node_returns_empty_entrances(self):
-        """Node -> одна вершина без списка входов."""
         nodes, entrances = _get_endpoint_nodes(self.node)
         self.assertEqual(nodes, [self.node])
         self.assertEqual(entrances, [])
 
     def test_pk_returns_node(self):
-        """ID вершины -> одна вершина."""
         nodes, entrances = _get_endpoint_nodes(self.node.pk)
         self.assertEqual(nodes, [self.node])
         self.assertEqual(entrances, [])
 
     def test_invalid_type_raises_error(self):
-        """Строка вместо точки маршрута -> TypeError."""
         with self.assertRaises(TypeError):
             _get_endpoint_nodes("строка")
 
     def test_nonexistent_pk_raises_error(self):
-        """Несуществующий ID вершины -> Node.DoesNotExist."""
         with self.assertRaises(Node.DoesNotExist):
             _get_endpoint_nodes(999999)
 
@@ -286,7 +209,6 @@ class DijkstraTests(TestCase):
     """Тесты алгоритма поиска кратчайшего пути."""
 
     def test_simple_graph(self):
-        """Алгоритм находит путь в простом графе."""
         edge_ab = object()
         edge_bc = object()
 
@@ -304,7 +226,6 @@ class DijkstraTests(TestCase):
         self.assertEqual(result["cost"], 7.0)
 
     def test_shortest_path_is_selected(self):
-        """Алгоритм выбирает более короткий путь."""
         edge_ab = object()
         edge_ac = object()
         edge_cb = object()
@@ -332,7 +253,6 @@ class DijkstraTests(TestCase):
         self.assertEqual(result["cost"], 5.0)
 
     def test_multiple_start_and_end_nodes(self):
-        """Алгоритм учитывает несколько начальных и конечных вершин."""
         edge_13 = object()
         edge_23 = object()
         edge_34 = object()
@@ -357,7 +277,6 @@ class DijkstraTests(TestCase):
         self.assertEqual(result["cost"], 3.0)
 
     def test_no_path_exists(self):
-        """Если между вершинами нет пути, возвращается None."""
         edge_ab = object()
 
         graph = {
@@ -369,11 +288,9 @@ class DijkstraTests(TestCase):
         self.assertIsNone(dijkstra(graph, [1], [3]))
 
     def test_empty_start_nodes(self):
-        """Пустой список стартовых вершин -> None."""
         self.assertIsNone(dijkstra({}, [], [1]))
 
     def test_empty_end_nodes(self):
-        """Пустой список конечных вершин -> None."""
         self.assertIsNone(dijkstra({}, [1], []))
 
 
@@ -392,12 +309,10 @@ class RouteReconstructionTests(TestCase):
         }
 
     def test_reconstruct_path_returns_nodes_in_order(self):
-        """Вершины возвращаются в порядке движения."""
         nodes, edges = reconstruct_path(self.previous, 4)
         self.assertEqual(nodes, [1, 2, 3, 4])
 
     def test_reconstruct_path_returns_edges_in_order(self):
-        """Рёбра возвращаются в порядке движения."""
         nodes, edges = reconstruct_path(self.previous, 4)
         self.assertEqual(
             edges,
@@ -405,19 +320,9 @@ class RouteReconstructionTests(TestCase):
         )
 
     def test_reconstruct_path_single_node(self):
-        """Старт совпадает с концом: одна вершина и пустой список рёбер."""
         nodes, edges = reconstruct_path({}, 1)
         self.assertEqual(nodes, [1])
         self.assertEqual(edges, [])
-
-    def test_calculate_route_cost(self):
-        """Сумма весов рёбер рассчитывается правильно."""
-        edges = [self.edge_ab, self.edge_bc, self.edge_cd]
-        self.assertEqual(calculate_route_cost(edges), 18.0)
-
-    def test_calculate_route_cost_empty(self):
-        """Пустой список рёбер даёт стоимость 0.0."""
-        self.assertEqual(calculate_route_cost([]), 0.0)
 
 
 class FindRouteTests(TestCase):
@@ -490,7 +395,6 @@ class FindRouteTests(TestCase):
         )
 
     def test_find_route_between_rooms(self):
-        """Находит маршрут между двумя аудиториями."""
         start = self.create_entrance(
             self.start_room, self.study_floor_1, "start"
         )
@@ -514,7 +418,6 @@ class FindRouteTests(TestCase):
         self.assertEqual(result["end_entrance"], end)
 
     def test_find_route_selects_best_entrances(self):
-        """Выбирает наиболее выгодную комбинацию входов."""
         start1 = self.create_entrance(
             self.start_room, self.study_floor_1, "start1"
         )
@@ -543,7 +446,6 @@ class FindRouteTests(TestCase):
         self.assertEqual(result["cost"], 5.0)
 
     def test_three_routing_modes(self):
-        """Проверяет режимы any, stairs и elevator."""
         start = self.create_entrance(
             self.start_room, self.study_floor_1, "start"
         )
@@ -568,7 +470,6 @@ class FindRouteTests(TestCase):
             self.study_floor_2, "elevator2", NodeKind.ELEVATOR
         )
 
-        # Общие участки коридора.
         self.create_edge(start.node, corridor1, EdgeKind.WALK, 1)
         self.create_edge(corridor2, end.node, EdgeKind.WALK, 1)
 
@@ -611,7 +512,6 @@ class FindRouteTests(TestCase):
         self.assertNotIn(EdgeKind.STAIRS, elevator_kinds)
 
     def test_route_between_buildings(self):
-        """Находит маршрут через переход между корпусами."""
         start = self.create_entrance(
             self.start_room, self.study_floor_1, "start"
         )
@@ -652,21 +552,17 @@ class FindRouteTests(TestCase):
         self.assertIn(EdgeKind.PASSAGE, edge_kinds)
 
     def test_no_entrances_raises_error(self):
-        """Аудитория без входов вызывает RouteError."""
-        # У start_room нет ни одного Entrance.
         self.create_entrance(self.end_room, self.study_floor_1, "end")
 
         with self.assertRaises(RouteError):
             find_route(self.start_room, self.end_room)
 
     def test_no_path_returns_none(self):
-        """Если между входами нет пути, возвращается None."""
         self.create_entrance(
             self.start_room, self.study_floor_1, "start"
         )
         self.create_entrance(
             self.end_room, self.study_floor_1, "end"
         )
-        # Рёбер нет — граф пуст.
-
+        
         self.assertIsNone(find_route(self.start_room, self.end_room))
