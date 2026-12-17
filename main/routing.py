@@ -23,7 +23,6 @@ from heapq import heappop, heappush
 from itertools import count
 from math import isfinite
 
-
 from .models import (
     Edge,
     EdgeKind,
@@ -32,8 +31,8 @@ from .models import (
     Room,
 )
 
-
 MODES = {"any", "stairs", "elevator", "lift"}
+
 
 class RouteError(Exception):
     """Ошибка выбора или построения маршрута."""
@@ -63,12 +62,12 @@ def _normalise_mode(mode):
 
 def is_edge_allowed(edge, mode):
     """
-    Проверяет, разрешено ли использовать ребро
-    в выбранном режиме маршрутизации.
-
+    Проверяет возможность использования ребра в режиме маршрутизации.
+    any - все ребра, stairs/elevator - лестницы/лифт
+    
     :param edge: Проверяемое ребро графа.
     :type edge: Edge
-    :param mode: Режим маршрутизации: any, stairs, elevator или lift.
+    :param mode: Режим маршрутизации (any, stairs, elevator или lift).
     :type mode: str
     :return: True, если ребро разрешено, иначе False.
     :rtype: bool
@@ -90,18 +89,15 @@ def is_edge_allowed(edge, mode):
 
 def build_graph(mode="any"):
     """
-    Загружает рёбра из базы данных и строит список смежности.
-    Каждое разрешённое ребро добавляется в обоих направлениях.
+    Загружает рёбра из БД и строит список смежности.
+    Вес ребра берется из свойства edge.weight, приводится к float.
 
-    :param mode: Режим маршрутизации: any, stairs,
-                 elevator или lift.
+    :param mode: Режим маршрутизации: any, stairs, elevator/lift.
     :type mode: str
-    :return: Список смежности, где ключом является ID вершины,
-             а значением — список соседних вершин, весов
-             и соответствующих объектов Edge.
-    :rtype: dict
-    :raises RouteError: Если передан неизвестный режим
-                        или обнаружен некорректный вес ребра.
+    :return: Словарь {node_id: (neighbour_id, weight, edge), ...}
+    :rtype: dict[int, list[tuple[int, float, Edge]]]
+    :raises RouteError: Если передан неизвестный режим 
+        или обнаружен некорректный вес ребра.
     """
     mode = _normalise_mode(mode)
     graph = defaultdict(list)
@@ -135,8 +131,14 @@ def build_graph(mode="any"):
 def get_room_nodes(room):
     """
     Возвращает все вершины-двери, через которые можно войти в аудиторию.
+    Входы упорядочены по модели Entrance.
 
-    room может быть объектом Room или его первичным ключом.
+    :param room: Аудитория или ее первичный ключ.
+    :type room: Room or int
+    :return: Список вершин-дверей, связанных c входами в аудитории.
+    :rtype: list[Node]
+    :raises RouteError: Если у аудитории отсутствуют входы.
+    :raises Room.DoesNotExist: Если передан ключ несуществующей аудитории.
     """
     if not isinstance(room, Room):
         room = Room.objects.get(pk=room)
@@ -152,10 +154,12 @@ def reconstruct_path(previous, end):
     """
     Восстанавливает путь от начальной вершины до конечной.
 
-    :param previous: Словарь предыдущих вершин и рёбер.
+    :param previous: Словарь {node_id: (previous_node_id, edge)}
+    :type previous: dict
     :param end: ID конечной вершины.
-    :return: Список ID вершин и список рёбер.
-    :rtype: tuple
+    :type end: int
+    :return: Кортеж из списка ID вершин и списка рёбер от старта до конца.
+    :rtype: tuple[list[int], list[Edge]]
     """
     node_ids = [end]
     edges = []
@@ -175,25 +179,15 @@ def reconstruct_path(previous, end):
 
 def dijkstra(graph, start_nodes, end_nodes):
     """
-    Находит кратчайший путь между множествами стартовых
-    и конечных вершин.
-
-    start_nodes и end_nodes — итерируемые объекты с ID вершин.
-    Это позволяет учитывать несколько входов в аудиторию.
-
-    Возвращает словарь:
-        {
-            "node_ids": [...],
-            "edges": [...],
-            "cost": число
-        }
-
-    Если пути нет, возвращает None.
-
+    Находит кратчайший путь между множествами стартовых и конечных вершин.
+    
     :param graph: Список смежности графа.
+    :type graph: dict[int, list[tuple[int, float, Edge]]]
     :param start_nodes: ID начальных вершин.
+    :type start_nodes: iterable[int]
     :param end_nodes: ID конечных вершин.
-    :return: Информация о кратчайшем пути или None.
+    :type end_nodes: iterable[int]
+    :return: {node_ids: [..], edges: [..], cost: float}
     :rtype: dict or None
     """
     starts = set(start_nodes)
@@ -248,23 +242,28 @@ def calculate_route_cost(edges):
     Считает суммарный вес последовательности рёбер.
 
     :param edges: Последовательность рёбер маршрута.
-    :type edges: iterable
-    :return: Общая стоимость маршрута.
+    :type edges: iterable[Edge]
+    :return: Сумма весов ребер.
     :rtype: float
     """
     return sum(float(edge.weight) for edge in edges)
 
 
-
 def _get_endpoint_nodes(endpoint):
     """
     Получает вершины и входы для начала или конца маршрута.
-
-    Можно передать Room, Entrance, Node или ID вершины.
+    Поддерживаемые типы:
+    Room - возвращает все связанные входы и вершины;
+    Entrance - возвращается одна вершина и один вход;
+    Node - возвращается одна вершина без входов;
+    int - ID вершины Node.
 
     :param endpoint: Аудитория, вход, вершина или ID вершины.
+    :type endpoint: Room, Entrance, Node or int
     :return: Кортеж из списка вершин и списка входов.
-    :rtype: tuple
+    :rtype: tuple[list[Node], list[Entrance]]
+    :raise TypeError: Передан объект неподдерживаемого типа.
+    :raises Node.DoesNotExist: Если передан int c несуществующим ID вершины.
     """
     if isinstance(endpoint, Room):
         entrances = list(
@@ -295,12 +294,15 @@ def _get_endpoint_nodes(endpoint):
 def find_route(start_room, end_room, mode="any"):
     """
     Находит маршрут между аудиториями или конкретными входами.
-
     Если переданы Room, учитываются все входы обеих аудиторий.
+    Усли переданы Entrance, Node, ID используется конкретная точка.
 
     :param start_room: Начальная аудитория, вход, вершина или ID вершины.
+    :type start_room: Room, Entrance, Node or int
     :param end_room: Конечная аудитория, вход, вершина или ID вершины.
-    :param mode: Режим маршрутизации: any, stairs или elevator.
+    :type end_room: Room, Entrance, Node or int
+    :param mode: Режим маршрутизации: any, stairs, elevator/lift.
+    :type mode: str
     :return: Словарь с вершинами, рёбрами, стоимостью и входами.
     :rtype: dict or None
     :raises RouteError: Если у аудитории отсутствуют входы.
@@ -336,8 +338,7 @@ def find_route(start_room, end_room, mode="any"):
     )
 
     ordered_nodes = [
-        node_lookup[node_id]
-        for node_id in result["node_ids"]
+        node_lookup[node_id] for node_id in result["node_ids"]
     ]
 
     start_node_id = result["node_ids"][0]
