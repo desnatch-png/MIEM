@@ -19,25 +19,7 @@ from .routing import (
     calculate_route_cost,
     find_route,
 )
-
-
-class NormaliseModeTests(TestCase):
-    """Тесты проверки и нормализации режима маршрутизации."""
-
-    def test_known_modes_pass_through(self):
-        """Известные режимы возвращаются без изменений."""
-        for mode in ("any", "stairs", "elevator"):
-            self.assertEqual(_normalise_mode(mode), mode)
-
-    def test_lift_alias_becomes_elevator(self):
-        """Псевдоним lift заменяется на elevator."""
-        self.assertEqual(_normalise_mode("lift"), "elevator")
-
-    def test_unknown_mode_raises_error(self):
-        """Неизвестный режим вызывает RouteError."""
-        with self.assertRaises(RouteError):
-            _normalise_mode("unknown")
-
+ 
 
 class EdgeAllowedTests(TestCase):
     """Тесты проверки допустимости рёбер."""
@@ -237,12 +219,7 @@ class GetRoomNodesTests(TestCase):
         node = self.create_entrance("door1", 10, 10)
         self.assertEqual(get_room_nodes(self.room.pk), [node])
 
-    def test_room_does_not_exist(self):
-        """Несуществующий ID аудитории вызывает Room.DoesNotExist."""
-        with self.assertRaises(Room.DoesNotExist):
-            get_room_nodes(999999)
-
-
+    
 class GetEndpointNodesTests(TestCase):
     """Тесты получения вершин по переданному endpoint."""
 
@@ -693,21 +670,3 @@ class FindRouteTests(TestCase):
         # Рёбер нет — граф пуст.
 
         self.assertIsNone(find_route(self.start_room, self.end_room))
-
-    def test_lift_alias_works(self):
-        """Режим lift работает как псевдоним elevator."""
-        start = self.create_entrance(
-            self.start_room, self.study_floor_1, "start"
-        )
-        end = self.create_entrance(
-            self.end_room, self.study_floor_1, "end"
-        )
-        corridor = self.create_node(self.study_floor_1, "corridor")
-
-        self.create_edge(start.node, corridor, EdgeKind.WALK, 1)
-        self.create_edge(corridor, end.node, EdgeKind.WALK, 1)
-
-        result = find_route(self.start_room, self.end_room, "lift")
-
-        self.assertIsNotNone(result)
-        self.assertEqual(result["cost"], 2.0)

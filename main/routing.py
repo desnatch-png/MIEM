@@ -38,7 +38,7 @@ class RouteError(Exception):
     """Ошибка выбора или построения маршрута."""
 
 
-def _normalise_mode(mode):
+def _normalise_mode(mode: str) -> str: 
     """
     Проверяет режим маршрутизации и обрабатывает его псевдоним.
 
@@ -51,7 +51,7 @@ def _normalise_mode(mode):
     if mode not in MODES:
         raise RouteError(
             "Неизвестный режим маршрутизации. "
-            "Используйте 'any', 'stairs' или 'elevator'."
+            "Используйте 'any', 'stairs', 'elevator' или 'lift'."
         )
 
     if mode == "lift":
@@ -207,12 +207,8 @@ def dijkstra(graph, start_nodes, end_nodes):
 
     while queue:
         distance, _, current = heappop(queue)
-
-        # Пропускаем устаревшую запись в очереди.
         if distance != distances.get(current):
             continue
-
-        # Проверяем, достигнута ли конечная вершина.
         if current in ends:
             node_ids, edges = reconstruct_path(previous, current)
 
@@ -307,7 +303,7 @@ def find_route(start_room, end_room, mode="any"):
     :rtype: dict or None
     :raises RouteError: Если у аудитории отсутствуют входы.
     """
-    _normalise_mode(mode)
+    mode = _normalise_mode(mode)
 
     start_nodes, start_entrances = _get_endpoint_nodes(start_room)
     end_nodes, end_entrances = _get_endpoint_nodes(end_room)
