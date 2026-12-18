@@ -200,8 +200,6 @@ def combined_map(route):
 
     svg = map_as_str(route["edges"])
     root = ET.fromstring(svg)
-    if len(root) != count:
-        raise ValueError("Число карт не совпало с маршрутом.")
     root.attrib.pop("transform", None)
     root.set("viewBox", f"0 0 {width:g} {height:g}")
     root.set("width", str(width))
