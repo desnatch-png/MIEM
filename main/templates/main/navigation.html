@@ -1,15 +1,52 @@
-
 {% extends 'main/index.html' %}
-
-{% block title %}Navigation — MIEM navigator{% endblock %}
-
+{% block title %}Навигация — MIEM navigator{% endblock %}
 {% block content %}
-    <h2>Навигация по корпусу</h2>
-
-    <div>
-        {% autoescape off %}
-        {{map_svg}}
-        {% endautoescape %}
-    </div>
-
+<style>
+  .route-form, .route-controls {display:flex; flex-wrap:wrap; gap:14px; align-items:end}
+  .route-form label {flex:1 1 190px; min-width:0; font-size:14px}
+  .route-form input, .route-form select, .route-form button, .route-controls a {
+    font:inherit; padding:12px; border:1px solid #ccc; border-radius:7px; background:white;
+  }
+  .route-form input, .route-form select {display:block; width:100%; margin-top:7px; height:46px}
+  .route-form button, .route-controls a {background:#882929; color:white; cursor:pointer; text-decoration:none}
+  .route-form button {height:46px}
+  .route-map img {display:block; width:100%; height:auto}
+  .route-step {margin:28px 0 16px; font-size:19px}
+  .route-text {line-height:1.6; padding-left:24px}
+</style>
+<h2>Навигация по корпусам</h2>
+<form method="get" class="route-form">
+  <datalist id="doors">
+    {% for entry in entrances %}
+      <option value="{{ entry.display_label }}"></option>
+    {% endfor %}
+  </datalist>
+  <label>Откуда
+    <input name="start" list="doors" value="{{ start }}" placeholder="Например, 401" autocomplete="off" required>
+  </label>
+  <label>Куда
+    <input name="end" list="doors" value="{{ end }}" placeholder="Например, 506" autocomplete="off" required>
+  </label>
+  <label>Способ перемещения
+    <select name="mode">
+      {% for key, label in modes.items %}
+        <option value="{{ key }}" {% if mode == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Построить маршрут</button>
+</form>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if instructions %}
+  <h3>Маршрут</h3>
+  <ol class="route-text">
+    {% for text in instructions %}<li>{{ text }}</li>{% endfor %}
+  </ol>
+  {% if map_url %}
+    <div class="route-map"><img src="{{ map_url }}" alt="Планы этажей с маршрутом"></div>
+  {% else %}
+    <p role="status">{{ map_notice }}</p>
+  {% endif %}
+{% endif %}
 {% endblock %}
+
